@@ -1,0 +1,12 @@
+# Test pulse into a high-impedance input (e.g. a charge-injection input).
+name: test_pulse_high_z
+description: >
+  1 kHz pulse train, 1 us wide, 100 mV high, 10 ns edges, for a high-impedance input.
+  Example values for illustration. Choose width, edges and level to match the circuit.
+func: pulse
+frequency: 1 kHz
+pulse_width: 1 us
+pulse_edge: 10 ns       # rise and fall time identical
+high: 0.1 V
+low: 0 V
+load: inf               # high impedance: the programmed level appears 1:1 at the input

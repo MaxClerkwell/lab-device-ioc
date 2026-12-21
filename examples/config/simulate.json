@@ -1,0 +1,7 @@
+{
+  "_about": "Practice setup without hardware on your own computer: simulated generator, everything on localhost, debug log.",
+  "instrument": { "simulate": true },
+  "rest": { "host": "127.0.0.1", "port": 8000 },
+  "epics": { "interfaces": ["127.0.0.1"] },
+  "logging": { "level": "debug" }
+}

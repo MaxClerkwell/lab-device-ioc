@@ -1,0 +1,6 @@
+{
+  "_about": "REST and WebSocket only, no EPICS server.",
+  "instrument": { "port": "/dev/ttyS0" },
+  "rest": { "active": true, "host": "192.168.10.1", "port": 8000 },
+  "epics": { "active": false }
+}

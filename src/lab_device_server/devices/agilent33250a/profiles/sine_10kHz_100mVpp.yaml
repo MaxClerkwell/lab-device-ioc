@@ -1,0 +1,9 @@
+# Sine described by amplitude and offset instead of high/low.
+name: sine_10kHz_100mVpp
+description: 10 kHz sine, 100 mVpp around 0 V, 50 ohm. Typical for a quick signal chain check.
+func: sine
+frequency: 10 kHz
+amplitude: 100 mV       # peak-to-peak
+offset: 0 V
+phase: 0
+load: 50

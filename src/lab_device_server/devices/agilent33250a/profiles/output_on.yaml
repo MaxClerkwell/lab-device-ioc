@@ -1,0 +1,3 @@
+name: output_on
+description: Switch the output on with the settings that are currently loaded.
+output: true

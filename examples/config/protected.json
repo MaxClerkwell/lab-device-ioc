@@ -1,0 +1,7 @@
+{
+  "_about": "REST for all networks, protected by a token, and a tighter voltage limit. Put a long random secret instead of the placeholder, and keep this file readable for you only (chmod 600). Alternatively leave token null and set LAB_DEVICE_TOKEN in the environment.",
+  "instrument": { "port": "/dev/ttyS0", "voltage_limit": 2.0 },
+  "rest": { "host": "0.0.0.0", "port": 8000, "token": "CHANGE-ME-to-a-long-random-secret" },
+  "epics": { "interfaces": ["192.168.10.1"] },
+  "_epics_note": "EPICS bound to the lab address: clients need EPICS_CA_ADDR_LIST=192.168.10.1. The token does not protect Channel Access."
+}

@@ -1,0 +1,12 @@
+# Falling ramp from 0 V down to -500 mV in 1 s, then a jump back to 0 V.
+# Typical use: slow scan of a DC level, e.g. a threshold or bias scan.
+name: ramp_down_500mV
+description: >
+  Falling sawtooth, 0 V to -500 mV once per second (1 Hz).
+  The output is not touched: switch it on separately with `output: true`.
+func: RAMP
+ramp_symmetry: 0        # 0 % rising -> the whole period is falling, then it jumps back
+frequency: 1 Hz
+high: 0 V
+low: -500 mV
+load: 50                # levels are valid at the end of a 50 ohm termination

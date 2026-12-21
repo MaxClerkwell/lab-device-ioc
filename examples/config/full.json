@@ -1,0 +1,65 @@
+{
+  "_about": "Complete configuration with every key, its default value and an explanation. Keys starting with an underscore are comments and are ignored. Keys you leave out keep the default shown here. Command line options override this file.",
+
+  "instrument": {
+    "_section": "The 33250A and its serial connection.",
+
+    "_port": "Serial port of the generator, e.g. /dev/ttyS0 (onboard COM1) or /dev/ttyUSB0 (USB adapter). null = search all serial ports for a 33250A (writes *IDN? to each port it checks, so name the port if other equipment is attached).",
+    "port": null,
+
+    "_baud": "Baud rate, 8N1, no flow control. One of 57600, 38400, 19200, 9600, 4800, 2400, 1200. Must match the setting at the generator (Utility > I/O). null = try all.",
+    "baud": null,
+
+    "_simulate": "true = use a built-in simulated generator, no hardware needed. For practice and tests.",
+    "simulate": false,
+
+    "_poll_interval": "Seconds between re-reads of the instrument state. This is how fast changes made at the front panel show up in REST, WebSocket and EPICS. Each read takes roughly a quarter of a second on the serial line.",
+    "poll_interval": 1.0,
+
+    "_voltage_limit": "Safety limit in volts (0 to 10): high, low and offset above this magnitude are refused for REST and EPICS alike, before anything reaches the instrument.",
+    "voltage_limit": 5.0,
+
+    "_keep_remote": "false = release the front panel (SYST:LOC) when the server exits. true = leave it locked. The output state is never changed on exit.",
+    "keep_remote": false
+  },
+
+  "rest": {
+    "_section": "REST API (/docs), WebSocket (/ws) and the live page (/).",
+
+    "_active": "false = do not serve REST/WebSocket/live page. At least one of rest and epics must stay active.",
+    "active": true,
+
+    "_host": "Address to listen on. null = the lab network address 192.168.10.1 if this machine has it, otherwise 127.0.0.1. Use \"0.0.0.0\" for all networks (also the institute network on lab5!) or \"127.0.0.1\" for this machine only.",
+    "host": null,
+
+    "_port": "TCP port, 1 to 65535.",
+    "port": 8000,
+
+    "_token": "Bearer token required for changing requests (POST, PUT, DELETE); reading stays open. null = no token (anyone who can reach the port can change the generator). If null, the environment variable LAB_DEVICE_TOKEN is used when set.",
+    "token": null,
+
+    "_profiles_dir": "Directory for user profiles (YAML files). null = ~/.local/share/lab-device-server/33250A/profiles. Shipped example profiles are always available in addition.",
+    "profiles_dir": null
+  },
+
+  "epics": {
+    "_section": "EPICS Channel Access server (PVs).",
+
+    "_active": "false = do not serve PVs.",
+    "active": true,
+
+    "_prefix": "Prefix of every PV name. The Wiener crate uses PND:LMD:, so keep this distinct.",
+    "prefix": "PND:LMD:FG:",
+
+    "_interfaces": "Local addresses the Channel Access server binds to, e.g. [\"192.168.10.1\"]. null = all interfaces. Channel Access has no authentication. CAUTION: when bound to a single address, clients can no longer find the PVs by broadcast; they must set EPICS_CA_ADDR_LIST to that address (tested). On lab5 the firewall already keeps port 5064 closed on the institute network, so the default (all interfaces) is fine there.",
+    "interfaces": null,
+
+    "_port": "Channel Access server port. null = 5064 (EPICS default). Clients then need the same value in EPICS_CA_SERVER_PORT.",
+    "port": null
+  },
+
+  "logging": {
+    "_level": "debug (every SCPI command), info, warning or error.",
+    "level": "info"
+  }
+}

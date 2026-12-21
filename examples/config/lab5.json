@@ -1,0 +1,6 @@
+{
+  "_about": "Production setup on lab5: generator on the onboard COM1, REST and live page in the lab network (192.168.10.1), no token. EPICS listens on all interfaces so that clients find the PVs by broadcast (firewalld keeps port 5064 closed on the institute network). Start: uv run 33250A --config examples/config/lab5.json",
+  "instrument": { "port": "/dev/ttyS0", "baud": 57600 },
+  "rest": { "host": "192.168.10.1", "port": 8000 },
+  "epics": { "prefix": "PND:LMD:FG:", "interfaces": null }
+}

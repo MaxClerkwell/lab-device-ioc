@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>33250A function generator</title>
+<style>
+  :root { --fg:#1b1f24; --muted:#6a737d; --line:#d8dee4; --ok:#1a7f37; --bad:#cf222e; --accent:#0969da; }
+  body { font:15px/1.45 system-ui,sans-serif; color:var(--fg); max-width:760px; margin:2rem auto; padding:0 1rem; }
+  h1 { font-size:1.3rem; margin:0 0 .2rem; }
+  .sub { color:var(--muted); margin-bottom:1rem; }
+  .bar { display:flex; gap:.6rem; align-items:center; margin-bottom:1rem; flex-wrap:wrap; }
+  .pill { padding:.15rem .6rem; border-radius:99px; font-weight:600; font-size:.85rem; color:#fff; background:var(--muted); }
+  .pill.on { background:var(--ok); } .pill.off { background:var(--muted); } .pill.bad { background:var(--bad); }
+  table { border-collapse:collapse; width:100%; }
+  th, td { text-align:left; padding:.35rem .6rem; border-bottom:1px solid var(--line); }
+  th { width:12rem; font-weight:500; color:var(--muted); }
+  td { font-variant-numeric:tabular-nums; }
+  svg { width:100%; height:120px; border:1px solid var(--line); border-radius:6px; margin:1rem 0; }
+  a { color:var(--accent); } pre { background:#f6f8fa; padding:.6rem; border-radius:6px; overflow:auto; max-height:12rem; }
+  .muted { color:var(--muted); }
+</style>
+</head>
+<body>
+<h1>33250A function generator</h1>
+<div class="sub" id="idn">connecting ...</div>
+<div class="bar">
+  <span class="pill" id="conn">connecting</span>
+  <span class="pill off" id="out">output ?</span>
+  <span class="muted" id="age"></span>
+  <span style="flex:1"></span>
+  <a href="/docs">API documentation</a>
+</div>
+<svg id="preview" viewBox="0 0 600 120" preserveAspectRatio="none"></svg>
+<table id="tbl"></table>
+<h3>Last applied profile</h3>
+<pre id="applied" class="muted">none yet</pre>
+<p class="muted">The page shows the <em>programmed</em> values, not a measurement of the actual output.
+Levels are valid for the load shown in the table.</p>
+<script>
+const $ = (id) => document.getElementById(id);
+function eng(v, unit) {
+  if (v === null || v === undefined) return "-";
+  if (v === 0) return "0 " + unit;
+  const p = [[1e9,"G"],[1e6,"M"],[1e3,"k"],[1,""],[1e-3,"m"],[1e-6,"µ"],[1e-9,"n"]];
+  for (const [f, s] of p) if (Math.abs(v) >= f) return (v / f).toPrecision(4).replace(/\.?0+$/, "") + " " + s + unit;
+  return v.toExponential(2) + " " + unit;
+}
+const ROWS = [
+  ["Waveform", s => ({SIN:"Sine",SQU:"Square",RAMP:"Ramp",PULS:"Pulse",NOIS:"Noise",DC:"DC",USER:"Arbitrary"}[s.func] || s.func)],
+  ["Frequency", s => eng(s.frequency, "Hz")],
+  ["High level", s => eng(s.high, "V")], ["Low level", s => eng(s.low, "V")],
+  ["Amplitude (Vpp)", s => eng(s.amplitude, "V")], ["Offset", s => eng(s.offset, "V")],
+  ["Load", s => s.load === "inf" ? "high impedance" : eng(s.load, "Ω")],
+  ["Phase", s => s.phase + " °"],
+  ["Ramp symmetry", s => s.ramp_symmetry + " %", s => s.func === "RAMP"],
+  ["Square duty cycle", s => s.square_duty + " %", s => s.func === "SQU"],
+  ["Pulse width", s => eng(s.pulse_width, "s"), s => s.func === "PULS"],
+  ["Pulse rise time", s => eng(s.pulse_edge_leading, "s"), s => s.func === "PULS"],
+  ["Pulse fall time", s => eng(s.pulse_edge_trailing, "s"), s => s.func === "PULS"],
+];
+function draw(s) {
+  const W = 600, H = 120, top = 15, bot = 105, n = 3, pts = [];
+  const lo = Math.min(s.low, s.high), hi = Math.max(s.low, s.high);
+  const y = v => hi === lo ? (top + bot) / 2 : bot - (v - lo) / (hi - lo) * (bot - top);
+  const per = W / n;
+  for (let c = 0; c < n; c++) {
+    const x0 = c * per;
+    if (s.func === "SIN") for (let i = 0; i <= 60; i++) { const ph = i / 60; pts.push([x0 + ph * per, y((s.high + s.low) / 2 + (s.high - s.low) / 2 * Math.sin(2 * Math.PI * ph))]); }
+    else if (s.func === "SQU") { const d = s.square_duty / 100; pts.push([x0, y(s.high)], [x0 + d * per, y(s.high)], [x0 + d * per, y(s.low)], [x0 + per, y(s.low)]); }
+    else if (s.func === "RAMP") { const r = s.ramp_symmetry / 100; pts.push([x0, y(s.low)]); if (r > 0) pts.push([x0 + r * per, y(s.high)]); if (r < 1) { if (r === 0) pts.push([x0, y(s.high)]); pts.push([x0 + per, y(s.low)]); } }
+    else if (s.func === "PULS") { const w = Math.min(1, s.pulse_width * s.frequency); pts.push([x0, y(s.low)], [x0, y(s.high)], [x0 + w * per, y(s.high)], [x0 + w * per, y(s.low)], [x0 + per, y(s.low)]); }
+    else if (s.func === "DC") { pts.push([x0, y(s.offset)], [x0 + per, y(s.offset)]); }
+  }
+  if (s.func === "NOIS" || s.func === "USER" || !pts.length) { $("preview").innerHTML = '<text x="300" y="65" text-anchor="middle" fill="#6a737d">no preview for this waveform</text>'; return; }
+  const color = s.output ? "#1a7f37" : "#6a737d";
+  $("preview").innerHTML = '<polyline fill="none" stroke="' + color + '" stroke-width="2" points="' + pts.map(p => p.join(",")).join(" ") + '"/>';
+}
+function render(m) {
+  const s = m.state || {};
+  $("conn").textContent = m.connected ? "connected" : "no connection";
+  $("conn").className = "pill " + (m.connected ? "on" : "bad");
+  $("out").textContent = "output " + (s.output ? "ON" : "off");
+  $("out").className = "pill " + (s.output ? "on" : "off");
+  $("age").textContent = m.last_error ? m.last_error : (m.age_seconds != null ? "read " + m.age_seconds.toFixed(1) + " s ago" : "");
+  if (!s.func) return;
+  $("tbl").innerHTML = ROWS.filter(r => !r[2] || r[2](s)).map(r => "<tr><th>" + r[0] + "</th><td>" + r[1](s) + "</td></tr>").join("");
+  draw(s);
+}
+function connect() {
+  const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.type === "state") render(m);
+    if (m.type === "applied") $("applied").textContent = (m.ok ? "OK" : "PROBLEM") + " (" + (m.source || "?") + ")\n" + m.commands.join("\n") + (m.errors.length ? "\nerrors: " + m.errors.join("; ") : "") + (m.mismatches.length ? "\nmismatches: " + JSON.stringify(m.mismatches) : "");
+  };
+  ws.onclose = () => { $("conn").textContent = "reconnecting"; $("conn").className = "pill bad"; setTimeout(connect, 2000); };
+}
+fetch("/device").then(r => r.json()).then(d => $("idn").textContent = d.idn + " · " + d.port);
+connect();
+</script>
+</body>
+</html>

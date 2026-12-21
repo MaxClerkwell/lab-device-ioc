@@ -1,0 +1,6 @@
+{
+  "_about": "EPICS only, no HTTP server. Channel Access bound to the lab network address. Because of that binding clients cannot find the PVs by broadcast: they need EPICS_CA_ADDR_LIST=192.168.10.1 and EPICS_CA_AUTO_ADDR_LIST=NO.",
+  "instrument": { "port": "/dev/ttyS0" },
+  "rest": { "active": false },
+  "epics": { "active": true, "prefix": "PND:LMD:FG:", "interfaces": ["192.168.10.1"] }
+}

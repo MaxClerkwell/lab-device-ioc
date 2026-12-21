@@ -1,0 +1,4 @@
+# Minimal profile: changes exactly one thing and leaves everything else alone.
+name: output_off
+description: Switch the output off, nothing else. Useful as a safe stop.
+output: false

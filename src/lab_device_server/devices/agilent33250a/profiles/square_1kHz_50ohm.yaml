@@ -1,0 +1,9 @@
+# Symmetric square wave, e.g. as a trigger or clock reference.
+name: square_1kHz_50ohm
+description: 1 kHz square wave, 0 to 1 V, 50 percent duty cycle, terminated with 50 ohm.
+func: square
+frequency: 1 kHz
+square_duty: 50
+high: 1 V
+low: 0 V
+load: 50

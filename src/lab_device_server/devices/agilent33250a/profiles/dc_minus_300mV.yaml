@@ -1,0 +1,6 @@
+# Constant voltage instead of a waveform (the generator as a small DC source).
+name: dc_minus_300mV
+description: Constant -300 mV into a high-impedance input. Use with care, there is no waveform to limit it.
+func: DC
+offset: -300 mV         # with func DC the offset is the output voltage
+load: inf
