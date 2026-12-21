@@ -1,4 +1,4 @@
-# lab-device-server
+# lab-device-ioc
 
 Servers for laboratory instruments. Each instrument gets one process that owns the
 connection (serial port, ...) and offers the same state through several interfaces:
@@ -37,7 +37,7 @@ Then open `http://<host>:8000/docs` for the API documentation and `http://<host>
 Without `--port` the server probes `/dev/serial/by-id/*`, `/dev/ttyUSB*`, `/dev/ttyACM*` and
 `/dev/ttyS*`. It sends `*IDN?` at 57600, 9600, 19200, 38400, 4800, 2400 and 1200 baud (8N1) and
 accepts the first port that answers as a 33250A. The last working port is remembered in
-`~/.cache/lab-device-server/33250A.json` and tried first next time. Probing writes `*IDN?` to every
+`~/.cache/lab-device-ioc/33250A.json` and tried first next time. Probing writes `*IDN?` to every
 serial device it checks, so name the port with `--port` if other equipment hangs on the same machine.
 
 Hardware notes for RS-232: use a **null-modem** cable, set the instrument to RS-232 under
@@ -88,7 +88,7 @@ Every option below overrides the same setting from the config file (`section.key
 | `--http-port` | `8000` | HTTP port |
 | `--token T` / `LAB_DEVICE_TOKEN` | none | bearer token required for changing requests; without it anyone in the lab network can change settings |
 | `--voltage-limit V` | `5.0` | refuse levels above this magnitude |
-| `--profiles-dir DIR` | `~/.local/share/lab-device-server/33250A/profiles` | where saved profiles live |
+| `--profiles-dir DIR` | `~/.local/share/lab-device-ioc/33250A/profiles` | where saved profiles live |
 | `--prefix P` | `PND:LMD:FG:` | EPICS PV prefix |
 | `--no-epics` / `--no-rest` | off | switch an interface off (`epics.active` / `rest.active`) |
 | `--epics-interface ADDR` | all | bind Channel Access to this local address, repeatable (`epics.interfaces`) |
@@ -114,12 +114,12 @@ load: 50              # ohm, or "inf" for high impedance
 
 ```bash
 curl -X POST 'localhost:8000/apply?dry_run=true' -H 'Content-Type: application/x-yaml' \
-     --data-binary @src/lab_device_server/devices/agilent33250a/profiles/ramp_down_500mV.yaml
+     --data-binary @src/lab_device_ioc/devices/agilent33250a/profiles/ramp_down_500mV.yaml
 curl -X POST localhost:8000/profiles/ramp_down_500mV/apply
 curl localhost:8000/state
 ```
 
-Example profiles ship with the server (`src/lab_device_server/devices/agilent33250a/profiles/`) and
+Example profiles ship with the server (`src/lab_device_ioc/devices/agilent33250a/profiles/`) and
 appear as selectable examples in the API docs. The full reference of fields, units, ordering rules
 and safety behaviour is in the OpenAPI documentation at `/docs`; the JSON schema for editor
 completion is at `/schema/profile`.
@@ -133,15 +133,15 @@ output is on switches the output off during the changeover.
 With the default prefix, e.g. `caget PND:LMD:FG:FREQ_RBV`, `caput PND:LMD:FG:FREQ 1000`.
 Every setting has a setpoint PV and a `_RBV` read-back PV. `PROFILE` + `APPLY` apply a stored
 profile, `STATUS` shows the result. See the docstring of
-`src/lab_device_server/devices/agilent33250a/ioc.py` for the complete PV list.
+`src/lab_device_ioc/devices/agilent33250a/ioc.py` for the complete PV list.
 If the server runs on a different machine than the client, set `EPICS_CA_ADDR_LIST`.
 
 ## Adding another instrument
 
-1. Create `src/lab_device_server/devices/<name>/` with a driver (use `core.scpi.ScpiLink`), a profile model,
+1. Create `src/lab_device_ioc/devices/<name>/` with a driver (use `core.scpi.ScpiLink`), a profile model,
    an API module (`create_app`) and an optional `ioc.py`.
 2. Add a `cli.py` with `main()` (see `agilent33250a/cli.py`) and register it in `pyproject.toml` under
-   `[project.scripts]`, e.g. `"<name>" = "lab_device_server.devices.<name>.cli:main"`.
+   `[project.scripts]`, e.g. `"<name>" = "lab_device_ioc.devices.<name>.cli:main"`.
 3. Provide a simulator transport so the tests run without hardware.
 
 `core/` contains what is shared: SCPI link with serial transport and port discovery, unit parsing,

@@ -1,7 +1,7 @@
 import pytest
 
-from lab_device_server.core.units import parse_quantity
-from lab_device_server.devices.agilent33250a.profiles import ProfileError, parse_profile
+from lab_device_ioc.core.units import parse_quantity
+from lab_device_ioc.devices.agilent33250a.profiles import ProfileError, parse_profile
 
 
 @pytest.mark.parametrize("text,unit,expected", [
@@ -33,7 +33,7 @@ def test_profile_errors_are_readable():
 
 
 def test_resolve_host(monkeypatch):
-    from lab_device_server.devices.agilent33250a import cli
+    from lab_device_ioc.devices.agilent33250a import cli
 
     assert cli.resolve_host("0.0.0.0") == "0.0.0.0"
     assert cli.resolve_host("127.0.0.1") == "127.0.0.1"

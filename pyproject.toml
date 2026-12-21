@@ -1,5 +1,5 @@
 [project]
-name = "lab-device-server"
+name = "lab-device-ioc"
 version = "0.1.0"
 description = "Servers for laboratory instruments: one device, three interfaces (EPICS Channel Access, REST, WebSocket)"
 readme = "README.md"
@@ -15,7 +15,7 @@ dependencies = [
 
 [project.scripts]
 # One command per instrument: `uv run 33250A`
-"33250A" = "lab_device_server.devices.agilent33250a.cli:main"
+"33250A" = "lab_device_ioc.devices.agilent33250a.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-asyncio>=0.23", "httpx>=0.27"]
@@ -25,7 +25,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/lab_device_server"]
+packages = ["src/lab_device_ioc"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

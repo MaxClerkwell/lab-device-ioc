@@ -88,7 +88,7 @@ def build_parser() -> argparse.ArgumentParser:
     h.add_argument("--token", default=S,
                    help="require this bearer token for changing requests (default: none, then env LAB_DEVICE_TOKEN)")
     h.add_argument("--profiles-dir", type=Path, default=S,
-                   help="where user profiles are stored (default: ~/.local/share/lab-device-server/33250A/profiles)")
+                   help="where user profiles are stored (default: ~/.local/share/lab-device-ioc/33250A/profiles)")
 
     e = p.add_argument_group("EPICS (config section \"epics\")")
     e.add_argument("--no-epics", action="store_true", default=S, help="do not start the Channel Access server (epics.active = false)")

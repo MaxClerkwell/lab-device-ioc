@@ -38,7 +38,7 @@
     "_token": "Bearer token required for changing requests (POST, PUT, DELETE); reading stays open. null = no token (anyone who can reach the port can change the generator). If null, the environment variable LAB_DEVICE_TOKEN is used when set.",
     "token": null,
 
-    "_profiles_dir": "Directory for user profiles (YAML files). null = ~/.local/share/lab-device-server/33250A/profiles. Shipped example profiles are always available in addition.",
+    "_profiles_dir": "Directory for user profiles (YAML files). null = ~/.local/share/lab-device-ioc/33250A/profiles. Shipped example profiles are always available in addition.",
     "profiles_dir": null
   },
 

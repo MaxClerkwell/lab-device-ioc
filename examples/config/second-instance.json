@@ -1,6 +1,6 @@
 {
   "_about": "Second server on the same machine (for example another generator on /dev/ttyUSB0): different HTTP port, different PV prefix and a different Channel Access port, so that nothing clashes with the first instance. Clients of this instance need EPICS_CA_SERVER_PORT=5065.",
   "instrument": { "port": "/dev/ttyUSB0" },
-  "rest": { "port": 8001, "profiles_dir": "~/.local/share/lab-device-server/33250A-second/profiles" },
+  "rest": { "port": 8001, "profiles_dir": "~/.local/share/lab-device-ioc/33250A-second/profiles" },
   "epics": { "prefix": "PND:LMD:FG2:", "port": 5065 }
 }

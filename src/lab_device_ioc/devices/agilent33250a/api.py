@@ -227,7 +227,7 @@ def create_app(
         version="0.1.0",
         description=DESCRIPTION,
         openapi_tags=TAGS,
-        contact={"name": "lab-device-server"},
+        contact={"name": "lab-device-ioc"},
     )
 
     async def require_token(creds: Optional[HTTPAuthorizationCredentials] = Depends(bearer)) -> None:

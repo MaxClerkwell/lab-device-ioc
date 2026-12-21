@@ -15,7 +15,7 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 BAUDS = (57600, 9600, 19200, 38400, 4800, 2400, 1200)
-APP = "lab-device-server"
+APP = "lab-device-ioc"
 KEY = "33250A"
 
 
@@ -50,7 +50,7 @@ class RestConfig(_Section):
         "(then the environment variable LAB_DEVICE_TOKEN is used if set).",
     )
     profiles_dir: Optional[Path] = Field(
-        None, description="Directory for user profiles. null: ~/.local/share/lab-device-server/33250A/profiles."
+        None, description="Directory for user profiles. null: ~/.local/share/lab-device-ioc/33250A/profiles."
     )
 
 

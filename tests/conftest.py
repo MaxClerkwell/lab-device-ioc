@@ -2,12 +2,12 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from lab_device_server.core.hub import Hub
-from lab_device_server.core.scpi import ScpiLink
-from lab_device_server.devices.agilent33250a.api import create_app
-from lab_device_server.devices.agilent33250a.driver import Agilent33250A, Limits
-from lab_device_server.devices.agilent33250a.profiles import ProfileStore
-from lab_device_server.devices.agilent33250a.simulator import SimulatedTransport
+from lab_device_ioc.core.hub import Hub
+from lab_device_ioc.core.scpi import ScpiLink
+from lab_device_ioc.devices.agilent33250a.api import create_app
+from lab_device_ioc.devices.agilent33250a.driver import Agilent33250A, Limits
+from lab_device_ioc.devices.agilent33250a.profiles import ProfileStore
+from lab_device_ioc.devices.agilent33250a.simulator import SimulatedTransport
 
 
 @pytest_asyncio.fixture

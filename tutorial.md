@@ -27,7 +27,7 @@ The server is **not** started automatically. Start it by hand when you need it a
 
 ```bash
 ssh lab5
-cd ~/lab-device-server
+cd ~/lab-device-ioc
 uv run 33250A --config ~/33250a-config.json    # leave this terminal open; Ctrl-C stops the server
 ```
 
@@ -75,7 +75,7 @@ A typo in a key name is an error, not silently ignored.
 ### By hand (any machine, or for trying things out)
 
 ```bash
-cd lab-device-server
+cd lab-device-ioc
 uv run 33250A --simulate           # no hardware, a simulated generator (safe for practice)
 uv run 33250A --port /dev/ttyS0    # real generator on a named serial port
 uv run 33250A                      # search all serial ports for a 33250A
@@ -250,7 +250,7 @@ curl -s -X POST localhost:8000/profiles/my_scan/apply         # use it
 curl -s -X DELETE localhost:8000/profiles/my_scan             # remove it (user profiles only)
 ```
 
-User profiles are plain files in `~/.local/share/lab-device-server/33250A/profiles/` on the server
+User profiles are plain files in `~/.local/share/lab-device-ioc/33250A/profiles/` on the server
 machine (`--profiles-dir` changes this). Putting them under version control is a good idea.
 The JSON schema for editor completion is at `/schema/profile`.
 
@@ -329,7 +329,7 @@ If EPICS Base is installed (`caget`, `caput`, `camonitor`) use those. Without it
 command line tools of caproto with it:
 
 ```bash
-cd lab-device-server
+cd lab-device-ioc
 uv run caproto-get PND:LMD:FG:FREQ_RBV
 uv run caproto-put PND:LMD:FG:FREQ 1000
 uv run caproto-monitor PND:LMD:FG:FREQ_RBV PND:LMD:FG:OUTP_RBV

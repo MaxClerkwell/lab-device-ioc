@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from lab_device_server.devices.agilent33250a import cli
-from lab_device_server.devices.agilent33250a.config import ConfigError, ServerConfig, load_config
+from lab_device_ioc.devices.agilent33250a import cli
+from lab_device_ioc.devices.agilent33250a.config import ConfigError, ServerConfig, load_config
 
 
 def settings(tmp_path, file_content=None, *argv):

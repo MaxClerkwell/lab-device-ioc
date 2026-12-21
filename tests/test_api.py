@@ -114,7 +114,7 @@ async def test_openapi_documents_examples(client):
 async def test_token(driver, store):
     from httpx import ASGITransport, AsyncClient
 
-    from lab_device_server.devices.agilent33250a.api import create_app
+    from lab_device_ioc.devices.agilent33250a.api import create_app
 
     app = create_app(driver, store, token="secret")
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as c:
