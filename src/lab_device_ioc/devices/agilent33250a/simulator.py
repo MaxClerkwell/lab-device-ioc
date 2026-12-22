@@ -24,7 +24,9 @@ class SimulatedTransport(Transport):
             "FUNC": "SIN", "FREQ": 1000.0, "VOLT:HIGH": 0.05, "VOLT:LOW": -0.05, "OUTP": 0,
             "OUTP:LOAD": 50.0, "PHAS": 0.0, "FUNC:RAMP:SYMM": 100.0, "FUNC:SQU:DCYC": 50.0,
             "PULS:WIDT": 1e-4, "PULS:TRAN:LEAD": 5e-9, "PULS:TRAN:TRA": 5e-9,
+            "BURS:STAT": 0, "BURS:NCYC": 1.0, "TRIG:SOUR": "IMM", "BURS:INT:PER": 0.01, "BURS:MODE": "TRIG",
         }
+        self.triggers = 0
 
     async def send(self, line: str) -> None:
         self.log.append(line)
@@ -58,6 +60,12 @@ class SimulatedTransport(Transport):
         if up == "*CLS":
             self.errors.clear()
             return
+        if up == "*TRG":
+            if self.s["BURS:STAT"] and self.s["TRIG:SOUR"] == "BUS":
+                self.triggers += 1
+            else:
+                self._err(-211, "Trigger ignored")
+            return
         if up == "SYST:REM":
             self.remote = True
             return
@@ -77,9 +85,9 @@ class SimulatedTransport(Transport):
             self._err(-113, "Undefined header")
             return
         v = self.s[key]
-        if key == "FUNC":
+        if key in ("FUNC", "TRIG:SOUR", "BURS:MODE"):
             return self._reply(v)
-        if key == "OUTP":
+        if key in ("OUTP", "BURS:STAT"):
             return self._reply(str(v))
         if key == "OUTP:LOAD" and v == float("inf"):
             return self._reply("+9.9E+37")
@@ -95,8 +103,16 @@ class SimulatedTransport(Transport):
                 return self._err(-224, "Illegal parameter value")
             self.s[key] = arg
             return
-        if key == "OUTP":
+        if key in ("OUTP", "BURS:STAT"):
             self.s[key] = 1 if arg == "ON" else 0
+            return
+        if key == "TRIG:SOUR":
+            if arg not in ("IMM", "EXT", "BUS"):
+                return self._err(-224, "Illegal parameter value")
+            self.s[key] = arg
+            return
+        if key == "BURS:MODE":
+            self.s[key] = arg
             return
         if key == "OUTP:LOAD":
             self.s[key] = float("inf") if arg == "INF" else float(arg)
@@ -110,6 +126,17 @@ class SimulatedTransport(Transport):
             return self._err(-221, "Settings conflict; high level must exceed low level")
         if key == "VOLT:LOW" and value >= self.s["VOLT:HIGH"]:
             return self._err(-221, "Settings conflict; low level must be below high level")
+        if key in ("BURS:NCYC", "BURS:INT:PER", "FREQ") and self.s["BURS:STAT"] and self.s["TRIG:SOUR"] == "IMM":
+            n = value if key == "BURS:NCYC" else self.s["BURS:NCYC"]
+            f = value if key == "FREQ" else self.s["FREQ"]
+            per = value if key == "BURS:INT:PER" else self.s["BURS:INT:PER"]
+            if n / f > per:
+                self.s["BURS:INT:PER"] = n / f
+                if key != "BURS:INT:PER":
+                    self._err(-221, "Settings conflict; burst period increased to fit entire burst")
+                    self.s[key] = value
+                    return
+                return self._err(-221, "Settings conflict; burst period increased to fit entire burst")
         if key == "PULS:WIDT" and value > 1.0 / self.s["FREQ"]:
             return self._err(-221, "Settings conflict; pulse width exceeds period")
         self.s[key] = value

@@ -455,6 +455,20 @@ def create_app(
         return await guarded(driver.read_errors())
 
     @app.post(
+        "/trigger", tags=["apply"], dependencies=[Depends(require_token)],
+        responses={422: _IMPLICIT_ERRORS[422], 502: _IMPLICIT_ERRORS[502]},
+        summary="Trigger one burst",
+        description=(
+            "Sends a software trigger (`*TRG`). The generator then outputs one burst of `burst_cycles` "
+            "periods. Requires burst mode on and trigger source `bus`, for example after applying "
+            "`{\"burst\": true, \"burst_cycles\": 5, \"burst_trigger\": \"bus\"}`. The call returns "
+            "immediately, it does not wait for the burst to finish. Equivalent to the *Trigger* key on the front panel."
+        ),
+    )
+    async def trigger() -> dict[str, Any]:
+        return await guarded(driver.trigger())
+
+    @app.post(
         "/system/local", tags=["system"], status_code=204, dependencies=[Depends(require_token)],
         responses={502: _IMPLICIT_ERRORS[502]},
         summary="Release the front panel",

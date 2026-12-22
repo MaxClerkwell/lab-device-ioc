@@ -52,6 +52,22 @@ def _norm_func(v: Any) -> Any:
     return _FUNC_ALIASES[key]
 
 
+_TRIG_ALIASES = {
+    "IMM": "imm", "IMMEDIATE": "imm", "INTERNAL": "imm", "INT": "imm",
+    "BUS": "bus", "MANUAL": "bus", "SOFTWARE": "bus", "KEY": "bus",
+    "EXT": "ext", "EXTERNAL": "ext",
+}
+
+
+def _norm_trigger(v: Any) -> Any:
+    if v is None:
+        return None
+    key = str(v).strip().upper()
+    if key not in _TRIG_ALIASES:
+        raise ValueError(f"unknown trigger source {v!r}; allowed: imm, bus, ext (or internal, manual, external)")
+    return _TRIG_ALIASES[key]
+
+
 def _norm_load(v: Any) -> Any:
     if v is None:
         return None
@@ -148,6 +164,27 @@ class Profile(BaseModel):
         description="Pulse: shorthand that sets rise and fall time to the same value (not with the individual values).",
     )
 
+    burst: Optional[bool] = Field(
+        None,
+        description=(
+            "Burst mode on or off. In burst mode the generator outputs `burst_cycles` periods of the "
+            "waveform per trigger and then stays at the start level."
+        ),
+    )
+    burst_cycles: Optional[int] = Field(None, ge=1, le=50000, description="Burst: number of periods per trigger (1 to 50000).")
+    burst_trigger: Annotated[Optional[Literal["imm", "bus", "ext"]], BeforeValidator(_norm_trigger)] = Field(
+        None,
+        description=(
+            "Burst: trigger source. `imm` triggers by itself every `burst_period`, `bus` waits for a "
+            "software trigger (`POST /trigger`, EPICS `TRIGGER`, or the front panel *Trigger* key), `ext` "
+            "waits for a pulse on the rear external trigger input."
+        ),
+    )
+    burst_period: Second = Field(
+        None,
+        description="Burst: time between burst starts with `burst_trigger: imm`. Must be at least `burst_cycles / frequency`.",
+    )
+
     @model_validator(mode="after")
     def _consistency(self) -> "Profile":
         if (self.high is not None or self.low is not None) and (
@@ -174,7 +211,7 @@ class Profile(BaseModel):
                     f"`frequency` {self.frequency:g} Hz exceeds the maximum for {self.func} "
                     f"({MAX_FREQUENCY[self.func]:g} Hz)"
                 )
-        for fld in ("pulse_width", "pulse_edge_leading", "pulse_edge_trailing", "pulse_edge"):
+        for fld in ("pulse_width", "pulse_edge_leading", "pulse_edge_trailing", "pulse_edge", "burst_period"):
             v = getattr(self, fld)
             if v is not None and v <= 0:
                 raise ValueError(f"`{fld}` must be > 0")

@@ -202,6 +202,23 @@ curl -s -X POST localhost:8000/apply --data-binary 'frequency: 1 Hz'
 Only the frequency changes. **Verify:** the display shows 2 Hz and then 1 Hz again.
 (Without a `Content-Type` header the body is read as YAML, which also covers JSON.)
 
+### 2.6a Burst: N periods per trigger
+
+In burst mode the generator outputs `burst_cycles` periods per trigger. With `burst_trigger: bus` it
+waits for a software trigger (`POST /trigger`, the EPICS PV `TRIGGER`, or the *Trigger* key on the front
+panel). Example: rising sawtooth 0 to 250 mV at 10 Hz, 5 periods per trigger (0.5 s per burst):
+
+```bash
+curl -X POST http://192.168.10.1:8000/apply -H 'Content-Type: application/json' \
+  -d '{"func":"ramp","ramp_symmetry":100,"frequency":"10 Hz","high":"0.25 V","low":"0 V",
+       "burst":true,"burst_cycles":5,"burst_trigger":"bus"}'
+curl -X POST http://192.168.10.1:8000/trigger      # one burst; returns immediately
+```
+
+Other trigger sources: `imm` (the generator repeats the burst by itself every `burst_period`, which must
+be at least `burst_cycles / frequency`) and `ext` (rear external trigger input). `burst: false` returns
+to continuous output. `POST /trigger` fails with 422 if burst mode is off or the source is not `bus`.
+
 ### 2.7 More examples
 
 Pulse into a high-impedance input (the shipped `test_pulse_high_z`):
@@ -433,6 +450,14 @@ A load change with the output on briefly switches the output off and back on. Lo
 50 Ω and High-Z can be set through REST (`load: 75`).
 
 **Verify:** the display shows the load you chose. Remember that the levels refer to that load.
+
+### 3.7a Trigger a burst
+
+With burst mode on and `burst_trigger: bus` (see 2.6a), write 1 to `PND:LMD:FG:TRIGGER` to start one burst:
+
+```bash
+caput PND:LMD:FG:TRIGGER 1
+```
 
 ### 3.8 Release the front panel
 

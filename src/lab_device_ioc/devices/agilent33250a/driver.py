@@ -197,6 +197,11 @@ class Agilent33250A:
         s["pulse_edge_trailing"] = float(await q("PULS:TRAN:TRA?"))
         if s["func"] == "DC":
             s["offset"] = float(await q("VOLT:OFFS?"))
+        s["burst"] = (await q("BURS:STAT?")).strip() in ("1", "ON")
+        ncyc = float(await q("BURS:NCYC?"))
+        s["burst_cycles"] = int(round(ncyc)) if ncyc < INF_THRESHOLD else "inf"
+        s["burst_trigger"] = (await q("TRIG:SOUR?")).strip().lower()[:3]
+        s["burst_period"] = float(await q("BURS:INT:PER?"))
         self.state = s
         self.state_time = time.time()
         return s
@@ -283,6 +288,41 @@ class Agilent33250A:
         if problems:
             raise ValidationFailed(problems)
 
+        # --- burst settings: validate against the resulting state ---------------
+        burst_keys = ("burst", "burst_cycles", "burst_trigger", "burst_period")
+        burst_cmds_pre: list[str] = []
+        burst_cmds_post: list[str] = []
+        if any(k in p for k in burst_keys) or ("frequency" in p and cur.get("burst")):
+            eff_freq = p.get("frequency", cur["frequency"])
+            eff_n = p.get("burst_cycles", cur.get("burst_cycles"))
+            eff_trig = p.get("burst_trigger", cur.get("burst_trigger"))
+            eff_on = p.get("burst", cur.get("burst"))
+            cur_per = cur.get("burst_period", 0.0)
+            eff_per = p.get("burst_period", cur_per)
+            if eff_on and eff_trig == "imm" and isinstance(eff_n, int) and eff_freq:
+                need = eff_n / eff_freq
+                if eff_per < need - 1e-12:
+                    problems.append(
+                        f"burst_period {eff_per:g} s is shorter than {eff_n} cycles at {eff_freq:g} Hz "
+                        f"({need:g} s); set `burst_period` to at least {need:g} s"
+                    )
+            if problems:
+                raise ValidationFailed(problems)
+            if "burst_period" in p:
+                # A longer period must be in place before cycles/frequency grow, a shorter one only afterwards.
+                (burst_cmds_pre if p["burst_period"] > cur_per else burst_cmds_post).append(
+                    f"BURS:INT:PER {_fmt(p['burst_period'])}"
+                )
+            if "burst_trigger" in p:
+                burst_cmds_post.append(f"TRIG:SOUR {p['burst_trigger'].upper()}")
+            if "burst_cycles" in p:
+                burst_cmds_post.insert(0, f"BURS:NCYC {p['burst_cycles']}")
+            if p.get("burst"):
+                burst_cmds_post.append("BURS:MODE TRIG")
+            if "burst" in p:
+                burst_cmds_post.append("BURS:STAT ON" if p["burst"] else "BURS:STAT OFF")
+        cmds += burst_cmds_pre
+
         # --- load changes: switch the output off meanwhile ---------------------
         # (otherwise the level at the output would be wrong during the changeover)
         load_changes = "load" in p and not _isclose(p["load"], cur.get("load"))
@@ -332,6 +372,8 @@ class Agilent33250A:
                 cmds += [high_cmd, low_cmd]
         if dc_level is not None:
             cmds.append(f"VOLT:OFFS {_fmt(dc_level)}")
+
+        cmds += burst_cmds_post
 
         # --- output last --------------------------------------------------------
         if "output" in p:
@@ -399,6 +441,28 @@ class Agilent33250A:
     async def read_errors(self) -> list[str]:
         async with self._lock:
             return await self._drain_errors()
+
+    async def trigger(self) -> dict[str, Any]:
+        """Send a software trigger (``*TRG``). Starts one burst; needs ``burst`` on and ``burst_trigger: bus``."""
+        async with self._lock:
+            if not self.state:
+                await self._read_state()
+            problems = []
+            if not self.state.get("burst"):
+                problems.append("burst mode is off; apply a profile with `burst: true` first")
+            if self.state.get("burst_trigger") != "bus":
+                problems.append(
+                    f"trigger source is {self.state.get('burst_trigger')!r}, not 'bus'; "
+                    "apply a profile with `burst_trigger: bus`"
+                )
+            if problems:
+                raise ValidationFailed(problems)
+            await self.link.write("*CLS")
+            # No *OPC? afterwards: it would only answer when the whole burst has finished.
+            await self.link.write("*TRG", sync=False)
+            errors = await self._drain_errors()
+        self.hub.publish({"type": "triggered", "errors": errors})
+        return {"ok": not errors, "triggered": not errors, "device_errors": errors}
 
     async def go_local(self) -> None:
         """Release the front panel. The next write access locks it again."""

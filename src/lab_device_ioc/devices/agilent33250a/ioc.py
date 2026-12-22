@@ -23,6 +23,7 @@ PV list (prefix omitted, default prefix ``PND:LMD:FG:``):
 ``STATUS``      result of the last operation (text)
 ``CONNECTED``   1 while the instrument answers
 ``IDN``         identification string
+``TRIGGER``     write 1 to trigger one burst (needs burst on and trigger source bus)
 ``LOCAL``       write 1 to release the front panel
 ==============  ======================================================================
 """
@@ -106,6 +107,7 @@ class Fg33250AIOC(PVGroup):
     PROFILE_SEL = pvproperty(value=0, name="PROFILE_SEL", dtype=ChannelType.ENUM, enum_strings=["-"])
     APPLY = pvproperty(value=0, name="APPLY", dtype=ChannelType.ENUM, enum_strings=["Idle", "Apply"])
     LOCAL = pvproperty(value=0, name="LOCAL", dtype=ChannelType.ENUM, enum_strings=["Idle", "Release"])
+    TRIGGER = pvproperty(value=0, name="TRIGGER", dtype=ChannelType.ENUM, enum_strings=["Idle", "Trigger"])
     STATUS = _text("STATUS")
     IDN = _text("IDN", 128)
     CONNECTED = pvproperty(
@@ -169,6 +171,16 @@ class Fg33250AIOC(PVGroup):
                 await self._set_status(f"PROBLEM {name}: " + "; ".join(problems))
         except Exception as exc:
             await self._set_status(f"ERROR {name}: {exc}")
+        return 0
+
+    @TRIGGER.putter
+    async def TRIGGER(self, instance, value):  # noqa: F811
+        if value in (1, "Trigger"):
+            try:
+                result = await self.driver.trigger()
+                await self._set_status("OK burst triggered" if result["ok"] else f"ERROR {result['device_errors']}")
+            except Exception as exc:
+                await self._set_status(f"ERROR {exc}")
         return 0
 
     @LOCAL.putter
